@@ -15,6 +15,21 @@ export function useSeed(d,s) {
  const [,goal,media,prompt,a,b,e]=k;Object.assign(s,{goal,know:goal,media,prompt,material:a+' '+b,worksheet:a,worksheetB:b,performance:goal,summative:e,indicator:goal,skill:b,mission:'Pilih satu contoh di rumah yang berkaitan dengan '+d.topic+'. Ceritakan kembali dengan gambar atau catatan singkat.'});
  s.stages[1].act=a;s.stages[3].act=b;s.stages[0].act=prompt;
  if(d.topic==='Menemukan ide pokok berita'){
+  s.att='Menyimak saat teman menyampaikan gagasan dan menunggu giliran untuk menanggapi.';
+  s.know='Membedakan ide pokok dari rincian pendukung dalam berita yang didengar.';
+  s.skill='Menceritakan kembali inti berita dalam satu kalimat dan menunjukkan dua rincian yang mendukungnya.';
+  s.pa='Menghargai perbedaan pilihan kartu sebelum kedua murid memeriksa kembali isi berita.';
+  s.ps='Menanggapi pilihan teman dengan menyebutkan bagian berita yang didengarnya.';
+  s.pk='Membedakan kabar utama dari keterangan tambahan saat mendengarkan berita di rumah.';
+  s.performance='Setelah mendengar berita baru, murid menyampaikan inti peristiwa dan dua rincian yang sesuai tanpa bantuan kartu.';
+  s.indicator='Ide pokok mencakup peristiwa utama. Dua rincian yang dipilih benar-benar terdengar dalam berita.';
+  s.keywords='Berita lisan, peristiwa utama, ide pokok, rincian pendukung.';
+  s.cross='IPAS: kegiatan panen di kebun sekolah menjadi konteks berita yang disimak.';
+  s.origin='Diskusi berpasangan setelah menyimak pembacaan berita.';
+  s.formative='Saat pasangan membandingkan kartu, catat apakah alasan mereka merujuk pada berita atau hanya pada judul kartu.';
+  s.diagnostic='Bacakan kalimat pembuka. Tanyakan siapa yang terlibat dan apa yang terjadi.';
+  s.follow='Bila murid masih memilih rincian sebagai inti, bacakan kembali berita pertama. Sisihkan satu rincian, lalu tanyakan apa yang tetap menjadi kabar utamanya.';
+  s.rubric=['Ide pokok tepat dan dua rincian sesuai dengan berita.','Ide pokok tepat dengan satu rincian yang sesuai.','Memilih satu rincian sebagai ide pokok. Dapat memperbaiki pilihan setelah mendengar berita kembali.','Masih memerlukan contoh untuk membedakan ide pokok dari rincian.'];
   s.material='Naskah latihan untuk dibacakan guru (berita rekaan)\nJumat pagi, murid kelas empat memanen kangkung dari kebun sekolah. Mereka mencabut kangkung yang siap panen, lalu menimbangnya bersama. Sebagian hasil panen dibagikan kepada petugas kantin.\nKartu gagasan: (1) Murid kelas empat memanen kangkung. (2) Petugas kantin menerima sayur. (3) Murid menimbang kangkung.\nNaskah asesmen (berita rekaan)\nPerpustakaan sekolah mulai meminjamkan buku saat istirahat. Dua murid bergiliran mencatat judul buku yang dipinjam. Pada hari pertama, sepuluh buku cerita dibawa pulang untuk dibaca bersama keluarga.';
   s.worksheet='Dengarkan berita pertama. Lingkari nomor kartu yang paling mewakili seluruh berita. Tulis dua hal yang kamu dengar untuk mendukung pilihanmu.';
   s.worksheetB='Dengarkan berita kedua tanpa kartu bantuan. Ceritakan ide pokoknya dalam satu kalimat. Bandingkan dengan kalimat temanmu. Rincian mana yang mendukung kedua kalimat itu?';

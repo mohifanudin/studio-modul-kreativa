@@ -1,58 +1,173 @@
-import {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,Header,Footer,ImageRun,PageNumber,AlignmentType,BorderStyle,HeadingLevel,ExternalHyperlink,PageBreak} from 'docx';
-import {formats,phase,habits,first,days} from './model';
-const navy='202379',blue='008ECC',muted='52627B',ink='233244',edge='DCE4EA';
-const R=(text,opt={})=>new TextRun({text:String(text??''),...opt});
-const P=(s,opt={})=>new Paragraph({spacing:{after:90,line:270},...opt,children:Array.isArray(s)?s:[R(s)]});
-const H=(s)=>new Paragraph({text:s,heading:HeadingLevel.HEADING_2,keepNext:true,spacing:{before:200,after:85},border:{bottom:{style:BorderStyle.SINGLE,color:'B8DDED',size:7,space:4}}});
-const h3=s=>P([R(s,{bold:true,color:navy})],{keepNext:true,spacing:{before:110,after:55}});
-const paras=s=>String(s||'—').split(/\n+/).filter(Boolean).map(x=>P(x));
-const section=(s,body)=>[H(s),...paras(body)];
-const value=(k,v)=>P([R(k+'  ',{bold:true,color:navy}),R(v||'—')]);
-const border={style:BorderStyle.SINGLE,size:4,color:edge};
-function table(headers,rows,weights=[]){
- const w=headers.map((_,i)=>Math.floor(9250*(weights[i]||1)/(weights.length?weights.reduce((a,b)=>a+b):headers.length)));
- const row=(vals,head,index)=>new TableRow({tableHeader:head,children:vals.map((v,i)=>new TableCell({width:{size:w[i],type:WidthType.DXA},shading:{fill:head?navy:index%2?'F4F7FB':'FFFFFF'},margins:{top:75,bottom:75,left:98,right:98},children:String(v??'').split('\n').map(x=>P([R(x||' ',{size:head?19:20,bold:head,color:head?'FFFFFF':ink})],{spacing:{after:25,line:240}}))}))});
- return new Table({width:{size:9250,type:WidthType.DXA},columnWidths:w,borders:{top:border,bottom:border,left:border,right:border,insideHorizontal:border,insideVertical:border},rows:[row(headers,true,0),...rows.map((v,i)=>row(v,false,i))]});
+import {
+  AlignmentType, Document, ExternalHyperlink, Footer, Header, ImageRun, Packer,
+  PageNumber, PageOrientation, TextRun, VerticalAlign
+} from 'docx';
+import {days, first, formats, habits, phase} from './model';
+import {bar, cell, colors, dataRow, frame, gap, headings, labelled, lines, pair, paragraph, run} from './word-form';
+
+const page = {width:11906,height:16838};
+const margin = {top:1840,bottom:895,left:910,right:910,header:350,footer:325};
+const date = value => !value ? '—' : /^\d{4}-\d{2}-\d{2}$/.test(value)
+  ? new Intl.DateTimeFormat('id-ID',{dateStyle:'long'}).format(new Date(value+'T12:00:00')) : value;
+const centered = {alignment:AlignmentType.CENTER};
+const field = name => new TextRun({children:[name],font:'Arial',size:18,color:colors.muted});
+const filled = (name,value,span=1) => cell(labelled(name,value),{span,fill:colors.mist});
+const group = (name,value) => paragraph([run(name+'   ',{bold:true,color:colors.navy}),run(value||'—')]);
+const joined = items => items.filter(Boolean).join(', ') || '—';
+function source(d) {
+  const paragraphs=lines(d.cpSource);
+  if(/^https:\/\//i.test(d.cpUrl||'')) paragraphs.push(paragraph([
+    new ExternalHyperlink({link:d.cpUrl,children:[run('Buka dokumen acuan',{size:20,color:colors.blue,underline:{}})]})
+  ]));
+  return paragraphs;
 }
-const firstTable=()=>table(['Prinsip','Praktik guru','Cek'],first.map(([a,b,c])=>[a+' · '+b,c,'☐']),[2,4,0.6]);
-const fmtDate=s=>!s?'—':/^\d{4}-\d{2}-\d{2}$/.test(s)?new Intl.DateTimeFormat('id-ID',{dateStyle:'long'}).format(new Date(s+'T12:00:00')):s;
-const assess=s=>[table(['Tahap asesmen','Bukti yang dicari'],[['Awal / diagnostik',s.diagnostic],['Proses / formatif',s.formative],['Akhir / sumatif',s.summative],['Parallel LO',s.parallel]],[1,3]),h3('Teknik dan instrumen'),table(['Ranah','Teknik','Instrumen'],[['Sikap spiritual & sosial',s.techA,s.insA],['Keterampilan',s.techS,s.insS],['Pengetahuan',s.techK,s.insK]],[1.4,1.4,2])];
-function rubrics(s){
- return [h3('Rubrik sikap, keterampilan, dan pengetahuan'),table(['Ranah dan kriteria','4 · Sangat baik','3 · Baik','2 · Berkembang','1 · Perlu bimbingan'],[['Sikap · '+s.att,'Konsisten serta membantu teman.','Tampak tanpa arahan.','Tampak setelah diingatkan.','Memerlukan pendampingan.'],['Keterampilan · '+s.skill,...s.rubric],['Pengetahuan · '+s.indicator,...s.rubric]],[1.6,1,1,1,1]),P('Nilai = jumlah skor yang diperoleh ÷ skor maksimum yang dinilai × 100. Beri catatan bila suatu ranah belum diamati.')];
+
+function stationery(d,width,pic) {
+  const control = [
+    ['No. dokumen',d.controlNumber||'—'],['Tanggal berlaku',date(d.controlDate)],['Revisi',d.controlRevision||'—']
+  ].map(([k,v])=>paragraph([run(k+'   ',{bold:true,size:18,color:colors.blue}),run(v,{size:18})],{spacing:{after:15,line:208}}));
+  const header = frame(width,[.85,4.15,2.45],[{keep:true,cells:[
+    cell([paragraph([new ImageRun({type:'png',data:pic,transformation:{width:52,height:43},
+      altText:{title:'Sekolah Kreativa',description:'Logo Sekolah Kreativa',name:'Logo sekolah'}})],centered)],{align:VerticalAlign.CENTER}),
+    cell([paragraph([run('YAYASAN ASPIRASI MUSLIMAH INDONESIA',{size:17,bold:true,color:colors.muted})]),
+      paragraph([run('MODUL AJAR',{size:33,bold:true,color:colors.navy})],{spacing:{after:25,line:355}}),
+      ...lines(d.unit,{size:20,bold:true,color:colors.blue})],{align:VerticalAlign.CENTER}),
+    cell(control,{fill:colors.mist,align:VerticalAlign.CENTER})
+  ]}]);
+  const footer = frame(width,[3,1],[{cells:[
+    cell([paragraph([run(d.subject+'   /   '+d.year,{size:18,color:colors.muted})])]),
+    cell([paragraph([run('Halaman ',{size:18,color:colors.muted}),field(PageNumber.CURRENT),run(' dari ',{size:18}),field(PageNumber.TOTAL_PAGES)],{alignment:AlignmentType.RIGHT})])
+  ]}]);
+  return {headers:{default:new Header({children:[header]})},footers:{default:new Footer({children:[footer]})}};
 }
-const observing=s=>[value('Fokus',s.indicator),table(['Nama murid','Perilaku / hasil kerja','Bantuan','Catatan tindak lanjut'],Array.from({length:5},()=>[' ',' ',' ',' ']),[1.3,2,1,2])];
-const br=()=>new Paragraph({children:[new PageBreak()]});
-function sessionParts(d,s,i){
- const smp=d.type==='smp';let a=[];let title=(n,t)=>smp?n+'. '+t:t;
- const add=(n,t,body)=>a.push(...section(title(n,t),body));
- a.push(H((smp?'Pertemuan '+(i+1):'Rencana pertemuan '+(Number(d.number||1)+i))+' · '+s.title),value('Tanggal / durasi / fokus',fmtDate(s.date)+'  ·  '+s.minutes+' menit  ·  '+s.focus));
- add('A','Topik dan materi esensial',s.title);add('B',d.type==='tlim'?'Sasaran program TLIM':'Capaian pembelajaran',d.cpText);
- a.push(value('Elemen dan acuan',d.cpLabel+' · '+d.cpSource));
- add('C','Metode / strategi pembelajaran',d.methods.join(', ')+'\n'+s.origin);add('D','Kata kunci',s.keywords);a.push(value('Lintas disiplin ilmu',s.cross));
- a.push(H(title('E','Learning Outcomes')),value('Tujuan pertemuan',s.goal),value('A · Sikap',s.att),value('S · Keterampilan',s.skill),value('K · Pengetahuan',s.know));
- a.push(H(title('F','Parallel Learning Outcomes')),value('A · Sikap',s.pa),value('S · Keterampilan',s.ps),value('K · Pengetahuan',s.pk));
- add('G','Performance Outcomes',s.performance);add('H','Islamic',s.islamic);add('I','Leadership','Habit '+(Number(d.habit)+1)+' · '+habits[d.habit]+'\n'+s.leadership);
- add('J','Media dan alat pembelajaran',s.media);add('K','Pertanyaan pemantik',s.prompt);
- a.push(H(title('L','Urutan kegiatan')),value('Kesiapan kelas',s.readiness),value('Dukungan dan diferensiasi',s.differentiation));
- for(const t of s.stages){a.push(h3(t.name+'  ·  '+t.min+' menit'),value('Readiness Increase',t.ready),value('Activity Facilitation',t.act),value('Reviewing Actively',t.review));}
- a.push(h3('Refleksi kelas'),...paras(s.reviewQs),h3('Penilaian pembelajaran'),...assess(s));add('M','After-Class Mission',s.mission);
- a.push(H(title('N','FIRST Checklist · refleksi setelah mengajar')),firstTable());
- add('O','Materi pembelajaran',s.material);a.push(H(title('P','Lembar kerja murid')),P('Nama ________________________    Kelas __________    Tanggal ______________'),h3('Lembar A'),...paras(s.worksheet),P('________________________________________________________________'),h3('Lembar B'),...paras(s.worksheetB),P('________________________________________________________________'));
- a.push(H(title('Q','Rubrik penilaian')),...rubrics(s),H(title('R','Lembar observasi')),...observing(s));
- a.push(H(title('S','Checklist asesmen formatif')),table(['Tahap','Metode / waktu','Fokus','Catatan pelaksanaan'],[['☐ Diagnostik','Tanya jawab · pembuka',s.diagnostic,''],['☐ Formatif 1',s.techS+' · kegiatan inti',s.formative,''],['☐ Formatif 2','Tinjauan hasil · penutup',s.indicator,'']],[1,1.2,2.4,1.2]),h3('Catatan dan tindak lanjut'),...paras(s.notes||'Catatan guru setelah pelaksanaan: ____________________________________'),...paras(s.follow));
- return a;
+
+function contents(d,width) {
+  const blocks=[];
+  function add(weights,rows,options={}) {
+    if(blocks.length) blocks.push(gap(!!options.newPage));
+    blocks.push(frame(width,weights,rows));
+  }
+  function detail(title,rows,options) {
+    add([1.05,3.15],[bar(title,2,true),...rows.map(([name,body])=>pair(name,body))],options);
+  }
+  function matrix(title,labels,weights,rows,options) {
+    add(weights,[bar(title,weights.length,true),headings(labels),...rows],options);
+  }
+  const tk=d.type==='tk', smp=d.type==='smp';
+  const duration = tk ? d.minutes+' menit per hari, 5 hari' : d.sessions.map(s=>s.minutes+' menit').join(' + ');
+  const titleCell = cell([
+    paragraph([run((smp?'Judul bab':tk?'Modul mingguan':'Topik pembelajaran').toUpperCase(),{size:18,bold:true,color:colors.blue})],{keepNext:true}),
+    ...lines(d.topic,{size:34,bold:true,color:colors.navy},{spacing:{before:20,after:30,line:380}})
+  ],{span:4});
+  add([1,1,1,1],[
+    {cells:[titleCell]}, {cells:[filled('Fase / kelas',phase(d.grade)+' / '+d.grade),filled('Semester',d.semester),filled('Tahun ajaran',d.year),filled('Tanggal mulai',date(d.date))]},
+    {cells:[filled('Nama guru',d.teacher,2),filled('Mata pelajaran / program',d.subject,2)]},
+    {cells:[filled('Alokasi waktu',duration,2),filled(tk?'Pekan':'Pertemuan',tk?d.week:smp?d.sessions.length+' pertemuan':d.number+' dari '+d.total,2)]},
+    ...(tk?[{cells:[filled('Tema',d.theme,2),filled('Subtopik',d.subtopic,2)]}]:[])
+  ]);
+  if(smp){
+    detail('Rancangan bab',[['Proyek akhir bab',d.project],['Dimensi profil lulusan',joined(d.dims)],['Pilar Kreativa',joined(d.pillars)]]);
+    matrix('Peta metode dan pertemuan bab',['Kode / tanggal','Durasi','Fokus / metode','Capaian spesifik'],[1.05,.75,1.6,2.7],
+      d.sessions.map((s,i)=>dataRow(['M'+(i+1)+'\n'+date(s.date),s.minutes+' menit',s.focus+'\n'+joined(d.methods),s.goal],21)));
+  }
+  if(tk){
+    const s=d.sessions[0];
+    detail('Tujuan dan acuan pembelajaran',[['Dimensi profil lulusan',joined(d.dims)],['Pilar Kreativa',joined(d.pillars)],
+      ['Tujuan pembelajaran',s.goal],['Elemen Fase Fondasi',d.cpLabel],['Capaian pembelajaran',d.cpText],['Dokumen acuan',source(d)],
+      ['Hasil belajar',[group('Sikap',s.att),group('Keterampilan',s.skill),group('Pengetahuan',s.know)]]]);
+    detail('Persiapan pembelajaran',[['Media dan alat',s.media],['Metode / strategi',joined(d.methods)],['Pertanyaan pemantik',s.prompt]]);
+    matrix('Pelaksanaan pembelajaran mingguan',['Waktu',...days],[.76,1.12,1.12,1.12,1.12,1.12],
+      d.schedule.map(block=>dataRow([block.time,...block.days],22)));
+    detail('Pendampingan selama kegiatan',[['Area Montessori',s.tkArea],['Diferensiasi',s.differentiation],['Pembiasaan harian',s.tkRoutine],
+      ['Pembahasan topik dan kegiatan bermain',s.material],['Islamic',s.islamic],['Leadership dan tujuh kebiasaan',habits[d.habit]+'\n'+s.leadership],
+      ['Closing, reviewing, dan misi rumah',s.mission]]);
+    detail('Penilaian perkembangan anak',[['Pengamatan selama kegiatan',s.formative],['Bukti perkembangan anak',s.tkEvidence],['Dokumentasi dan ceklis',s.insS],['Fokus observasi',s.indicator]]);
+    observation('Lembar observasi perkembangan anak');
+    detail('Catatan pembelajaran',[['Analisis capaian dan tindak lanjut',s.follow],['Catatan modul dan RPP',s.notes||' ']]);
+  } else d.sessions.forEach(session);
+  function observation(title) {
+    matrix(title,['Nama murid','Perilaku atau hasil kerja','Bantuan','Catatan tindak lanjut'],[1.2,2,.95,1.8],
+      Array.from({length:5},()=>({minHeight:385,cells:Array.from({length:4},()=>cell([]))})));
+  }
+  function session(s,i) {
+    const name=(letter,text)=>smp?letter+'. '+text:text;
+    const no=smp?i+1:Number(d.number||1)+i;
+    const sessionTitle='Pertemuan '+no+(smp?'   /   '+s.title:'');
+    add([1.8,1.15],[bar(sessionTitle,2,true),{cells:[filled('Tanggal dan durasi',date(s.date)+'   /   '+s.minutes+' menit'),filled('Fokus',s.focus)]},
+      {cells:[
+        cell([...labelled(name('A','Topik dan materi esensial'),s.title),...(smp?[]:[...labelled('Dimensi profil lulusan',joined(d.dims)),...labelled('Pilar Kreativa',joined(d.pillars))]),
+          ...labelled(name('B',d.type==='tlim'?'Sasaran program TLIM':'Capaian pembelajaran'),d.cpText),...labelled('Elemen',d.cpLabel)]),
+        cell([...labelled(name('C','Metode / strategi pembelajaran'),joined(d.methods)),...labelled('Rujukan metode',s.origin),...labelled('Dokumen acuan',d.cpSource),
+          ...(d.cpUrl?source(d).slice(1):[])])
+      ]}
+    ]);
+    detail('Rancangan pembelajaran',[
+      [name('D','Kata kunci'),s.keywords],['Lintas disiplin ilmu',s.cross],
+      [name('E','Learning Outcomes'),[...labelled('Tujuan pertemuan',s.goal),group('A. Sikap',s.att),group('S. Keterampilan',s.skill),group('K. Pengetahuan',s.know)]],
+      [name('F','Parallel Learning Outcomes'),[group('A. Sikap',s.pa),group('S. Keterampilan',s.ps),group('K. Pengetahuan',s.pk)]],
+      [name('G','Performance Outcomes'),s.performance],[name('H','Islamic'),s.islamic],[name('I','Leadership'),['Habit '+(Number(d.habit)+1)+'   /   '+habits[d.habit],s.leadership].join('\n')],
+      [name('J','Media dan alat pembelajaran'),s.media],[name('K','Pertanyaan pemantik'),s.prompt]
+    ]);
+    detail(name('L','Urutan kegiatan'),[['Kesiapan kelas',s.readiness],['Dukungan dan diferensiasi',s.differentiation]]);
+    matrix('Langkah pembelajaran',['Nama kegiatan','Durasi','Langkah kegiatan'],[1,.65,3.8],s.stages.map(t=>({
+      cells:[cell(lines(t.name,{bold:true,color:colors.navy})),cell(lines(t.min+' menit')),cell([
+        group('Readiness Increase',t.ready),group('Activity Facilitation',t.act),group('Reviewing Actively',t.review)
+      ])]
+    })));
+    detail('Refleksi dan misi rumah',[['Refleksi kelas',s.reviewQs],[name('M','After-Class Mission'),s.mission]]);
+    detail('Penilaian pembelajaran',[['Awal / diagnostik',s.diagnostic],['Proses / formatif',s.formative],['Akhir / sumatif',s.summative],['Parallel LO',s.parallel]]);
+    matrix('Teknik dan instrumen',['Ranah','Teknik','Instrumen'],[1,1.25,1.7],[
+      ['Sikap spiritual dan sosial',s.techA,s.insA],['Keterampilan',s.techS,s.insS],['Pengetahuan',s.techK,s.insK]
+    ].map(r=>dataRow(r)));
+    matrix(name('N','FIRST Checklist'),['Prinsip','Praktik guru setelah mengajar','Cek'],[1.7,3.1,.46],first.map(([a,b,c])=>({
+      cells:[cell([paragraph([run(a+'   ',{size:20,bold:true,color:colors.navy}),run(b,{size:20})])]),cell(lines(c,{size:21})),
+        cell([paragraph([run('☐',{font:'Segoe UI Symbol',size:24})],centered)])]
+    })));
+    add([1],[bar(name('O','Materi pembelajaran'),1,true),{cells:[cell(lines(s.material))]}]);
+    add([1,1,1],[bar(name('P','Lembar kerja murid'),3,true),
+      {cells:[cell(labelled(d.subject,s.title),{span:3})]},
+      {cells:[filled('Nama',' '),filled('Kelas',' '),filled('Tanggal',' ')]},
+      ...[['Lembar A',s.worksheet],['Lembar B',s.worksheetB]].flatMap(([label,task])=>[
+        {cells:[cell([paragraph([run(label,{size:20,bold:true,color:colors.blue})],{keepNext:true}),...lines(task,{}, {keepNext:true})],{span:3,fill:colors.mist})]},
+        {minHeight:3250,cells:[cell([paragraph([run('Jawaban',{size:18,color:colors.muted})])],{span:3})]}
+      ])],{newPage:true});
+    const scales=['4. Sangat baik','3. Baik','2. Berkembang','1. Perlu bimbingan'];
+    matrix(name('Q','Rubrik penilaian'),['Ranah dan kriteria',...scales],[1.55,1,1,1,1],[
+      dataRow(['Sikap\n'+s.att,'Konsisten serta membantu teman.','Tampak tanpa arahan.','Tampak setelah diingatkan.','Memerlukan pendampingan.'],21),
+      dataRow(['Keterampilan\n'+s.skill,...s.rubric],21),dataRow(['Pengetahuan\n'+s.indicator,...s.rubric],21),
+      {cells:[cell(lines('Nilai = jumlah skor yang diperoleh ÷ skor maksimum yang dinilai × 100. Catat ranah yang belum diamati.',{size:20}),{span:5,fill:colors.mist})]}
+    ],{newPage:true});
+    detail(name('R','Lembar observasi'),[['Fokus pengamatan',s.indicator]]);
+    observation('Pencatatan hasil observasi');
+    matrix(name('S','Checklist asesmen formatif'),['Tahap','Metode / waktu','Fokus','Catatan pelaksanaan'],[1,1.2,2,1.25],[
+      ['☐ Diagnostik','Tanya jawab saat pembukaan',s.diagnostic,' '],['☐ Formatif 1',s.techS+' saat kegiatan inti',s.formative,' '],
+      ['☐ Formatif 2','Tinjauan hasil saat penutup',s.indicator,' ']
+    ].map(r=>dataRow(r,21)));
+    detail('Catatan dan tindak lanjut',[['Catatan guru',s.notes||' '],['Tindak lanjut',s.follow]]);
+  }
+  const signer=(role,person,id)=>cell([
+    paragraph([run(role,{bold:true,color:colors.navy,size:21})],centered),
+    paragraph([run(person||'________________________',{size:22})],{...centered,spacing:{before:780,after:0,line:242}}),
+    ...(id?[paragraph([run('NIP. '+id,{size:20})],centered)]:[])
+  ]);
+  add([1,1],[bar('Pengesahan',2),{cells:[cell(lines([d.place,date(d.signed||d.date)].filter(Boolean).join(', '),{size:21},{keepNext:true}),{span:2})]},
+    {keep:true,cells:[signer('Mengetahui, Kepala Sekolah',d.principal,d.principalId),signer(tk?'Guru Kelas':'Guru Pengampu',d.teacher,d.teacherId)]}]);
+  return blocks;
 }
-function tkParts(d,s){
- return [H('Tujuan pembelajaran'),...paras(s.goal),value('Elemen Fase Fondasi',d.cpLabel),...paras(d.cpText),value('Acuan',d.cpSource),value('A · Sikap',s.att),value('S · Keterampilan',s.skill),value('K · Pengetahuan',s.know),...section('Media dan alat',s.media),...section('Metode / strategi pembelajaran',d.methods.join(', ')),...section('Pertanyaan pemantik',s.prompt),H('Langkah-langkah kegiatan • Senin–Jumat'),table(['Waktu',...days],d.schedule.map(v=>[v.time,...v.days]),[.95,1,1,1,1,1]),...section('Montessori dan diferensiasi',s.tkArea+'\n'+s.differentiation),...section('Pembiasaan harian',s.tkRoutine),...section('Pembahasan topik dan kegiatan bermain',s.material),...section('Islamic',s.islamic),...section('Leadership dan tujuh kebiasaan',habits[d.habit]+' · '+s.leadership),...section('Closing, reviewing, dan misi rumah',s.mission),H('Penilaian perkembangan anak'),...paras(s.formative),...paras(s.tkEvidence),value('Dokumentasi dan ceklis',s.insS),...observing(s),value('Analisis capaian dan tindak lanjut',s.follow),value('Catatan modul dan RPP',s.notes||'________________________________________________________________')];
-}
-export async function makeDoc(d){
- const logo=await fetch('./assets/logo.png');if(!logo.ok)throw Error('Logo belum termuat. Coba unduh kembali.');const pic=new Uint8Array(await logo.arrayBuffer());
- const sections=[P([R('SEKOLAH KREATIVA',{bold:true,color:navy,size:23})]),P([R(formats[d.type].tag.toUpperCase(),{color:blue,bold:true,size:19})]),new Paragraph({text:d.topic,heading:HeadingLevel.TITLE,spacing:{after:150}}),P([R('Modul ajar  /  '+d.subject+'  /  '+d.unit,{size:24,color:muted})]),table(['Identitas','Keterangan'],[['Fase / kelas',phase(d.grade)+' / '+d.grade],['Semester / tahun ajaran',d.semester+' / '+d.year],['Guru',d.teacher],['Tanggal mulai',fmtDate(d.date)],['Alokasi waktu',d.type==='tk'?d.minutes+' menit per hari × 5 hari':d.sessions.map(s=>s.minutes+' menit').join(' + ')],...(d.type==='tk'?[['Tema / topik / subtopik',[d.theme,d.topic,d.subtopic].filter(Boolean).join(' / ')],['Pekan',d.week]]:[['Pertemuan',d.type==='smp'?d.sessions.length+' pertemuan':d.number+' dari '+d.total]]),['Dimensi profil lulusan',d.dims.join(', ')],['Pilar Kreativa',d.pillars.join(', ')]],[1,2.6])];
- if(d.type==='smp')sections.push(H('Peta metode dan pertemuan bab'),value('Proyek akhir bab',d.project),table(['Kode / tanggal','Durasi','Fokus / metode','Capaian spesifik'],d.sessions.map((s,i)=>['M'+(i+1)+' · '+fmtDate(s.date),s.minutes+' menit',s.focus+' · '+d.methods.join(', '),s.goal]),[1,0.65,1.4,2]));
- if(d.type==='tk')sections.push(...tkParts(d,d.sessions[0]));else d.sessions.forEach((s,i)=>sections.push(...(i||d.type==='smp'?[br()]:[]),...sessionParts(d,s,i)));
- sections.push(H('Pengesahan'),P(d.place+', '+fmtDate(d.signed||d.date),{keepNext:true}),table(['Mengetahui, Kepala Sekolah','Guru '+(d.type==='tk'?'Kelas':'Pengampu')],[['\n\n'+(d.principal||'________________________')+(d.principalId?'\nNIP. '+d.principalId:''),'\n\n'+d.teacher+(d.teacherId?'\nNIP. '+d.teacherId:'')]],[1,1]));
- if(d.cpUrl&&/^https:\/\//i.test(d.cpUrl))sections.push(P([new ExternalHyperlink({link:d.cpUrl,children:[R('Buka sumber capaian pembelajaran',{color:navy,underline:{}})]})]));
- const doc=new Document({creator:d.teacher,title:'Modul Ajar · '+d.topic,styles:{default:{document:{run:{font:'Calibri',size:22,color:ink}}},paragraphStyles:[{id:'Title',name:'Title',basedOn:'Normal',run:{font:'Georgia',size:54,color:navy}},{id:'Heading2',name:'Heading 2',basedOn:'Normal',run:{font:'Georgia',size:30,color:navy,bold:true}}]},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:1200,bottom:1080,left:1328,right:1328,header:400,footer:450}}},headers:{default:new Header({children:[P([new ImageRun({type:'png',data:pic,transformation:{width:38,height:30}}),R('     KREATIVA   /   MODUL AJAR',{size:17,bold:true,color:navy})],{border:{bottom:{color:'A9D044',size:12,style:BorderStyle.SINGLE,space:3}}})]})},footers:{default:new Footer({children:[P([R(d.unit+'   ·   '+d.year+'      /      ',{color:muted,size:18}),new TextRun({children:[PageNumber.CURRENT],size:18})],{alignment:AlignmentType.RIGHT})]})},children:sections}]});
- return Packer.toBlob(doc);
+
+export async function makeDoc(d) {
+  const response=await fetch('./assets/logo-dokumen.png');
+  if(!response.ok)throw Error('Logo dokumen belum termuat. Coba unduh kembali.');
+  const pic=new Uint8Array(await response.arrayBuffer());
+  const landscape=d.type==='tk',width=(landscape?page.height:page.width)-margin.left-margin.right;
+  const doc=new Document({
+    creator:d.teacher,title:'Modul Ajar '+d.topic,
+    styles:{default:{document:{run:{font:'Arial',size:22,color:colors.ink}}}},
+    sections:[{
+      properties:{page:{size:{...page,orientation:landscape?PageOrientation.LANDSCAPE:PageOrientation.PORTRAIT},margin}},
+      ...stationery(d,width,pic),children:contents(d,width)
+    }]
+  });
+  return Packer.toBlob(doc);
 }
 
