@@ -8,9 +8,23 @@ function toast(s){$('#notice').textContent=s;clearTimeout(timer);timer=setTimeou
 function save(){if(d){d.updated=Date.now();records[d.id]=d}try{localStorage.setItem(storage,JSON.stringify(records))}catch{toast('Ruang penyimpanan penuh. Unduh modul sebelum menutup halaman.')}$('#count').textContent=Object.keys(records).length}
 function setView(v,scroll=true){view=v;render();if(scroll){window.scrollTo({top:0});main.focus({preventScroll:true})}}
 function act(key,label,cls='ghost',value=''){return '<button type="button" class="'+cls+'" data-action="'+key+'" data-value="'+E(value)+'">'+label+'</button>'}
-const art=k=>'<div class="scene"><img src="./assets/'+k+'.png" alt=""></div>';
+const icons={tk:'book',sd:'planet',smp:'pack',tlim:'cup'};
+const toy=name=>'<span aria-hidden="true" class="toy toy-'+name+'"></span>';
+const art=k=>'<div class="scene">'+toy(icons[k])+'</div>';
 const list=()=>Object.values(records).filter(x=>formats[x.type]).sort((a,b)=>b.updated-a.updated);
-function home(){const recent=list()[0];return '<section class="hero"><div class="copy"><div class="eyebrow">Sekolah Kreativa &nbsp; / &nbsp; Ruang guru</div><h1>Petualangan<br><em>modul ajar.</em></h1><p>Pilih format kelas, susun kegiatan, lalu bawa pulang modul Word siap edit.</p></div><img src="./assets/kampus.png" alt="Ilustrasi pulau sekolah dengan menara jam dan bendera jingga"></section><div class="intro"><h2>Pilih format modul</h2><p>Setiap jalur memakai susunan dokumen yang berbeda.</p></div><div class="grid">'+Object.entries(formats).map(([k,f])=>'<button class="card '+f.color+'" data-action="start" data-value="'+k+'">'+art(k)+'<span class="cardbody"><span class="eyebrow">'+f.tag+'</span><strong style="font-size:22px;letter-spacing:-.045em;line-height:1.16">'+f.name+'</strong><span style="color:var(--mute);font-size:14px;line-height:1.48;flex:1">'+f.desc+'</span><span class="cardend">Pilih format <i>→</i></span></span></button>').join('')+'</div>'+(recent?'<div class="draftline"><div><small>Terakhir dikerjakan</small><strong>'+E(recent.topic||formats[recent.type].name)+'</strong></div>'+act('open','Lanjutkan draf →','secondary',recent.id)+'</div>':'')}
+function levelCard(type){
+ const format=formats[type];
+ const labels={tk:'KBTK Montessori',sd:'SD Reguler',smp:'SMP per Bab',tlim:'The Leader in Me'};
+ const buttons=format.grades.map(grade=>{
+  const isTK=type==='tk';
+  return '<button class="level-choice" data-action="start" data-value="'+type+'" data-grade="'+grade+'" aria-label="'+E(format.name+' · '+grade)+'">'+(isTK?'Kelompok':'Kelas')+' <b>'+E(isTK?grade.slice(3):grade)+'</b></button>';
+ }).join('');
+ return '<section class="level-card level-'+type+'"><h2>'+toy(icons[type])+labels[type]+'</h2><div class="level-options">'+buttons+'</div></section>';
+}
+function home(){
+ const recent=list()[0];
+ return '<section class="start-hero"><div><h1>Pilih jenjang<br>mengajarmu</h1><p>Mulai dari kelas yang kamu ajar. Susun kegiatan, lalu unduh modulnya dalam format Word.</p></div><img src="./assets/misi-angkasa.webp" alt="Maskot terbang dengan roket di antara dua bintang."></section><div class="level-grid">'+['tk','sd','smp','tlim'].map(levelCard).join('')+'</div><div class="resume">'+(recent?act('open','Lanjutkan draf terakhir · '+E(recent.topic||formats[recent.type].name),'text-link',recent.id):act('library','Lihat draf saya','text-link'))+'</div>';
+}
 function library(){return '<div class="intro"><h1 style="font-size:40px">Draf saya</h1><p>Modul yang tersimpan di browser ini.</p></div>'+(!list().length?'<div class="empty"><h3>Belum ada draf</h3><p>Pilih salah satu format untuk membuat modul pertama.</p>'+act('home','Pilih format','primary')+'</div>':list().map(r=>'<article class="library-item"><div><strong>'+E(r.topic||'Modul tanpa judul')+'</strong><small>'+E(formats[r.type].name)+' · '+E(r.grade)+' · '+new Date(r.updated).toLocaleDateString('id-ID')+'</small></div><div class="buttons">'+act('open','Buka draf','primary',r.id)+act('copy','Salin','ghost',r.id)+act('delete','Hapus','ghost',r.id)+'</div></article>').join(''))}
 const cur=()=>d.sessions[d.active]||{};
 const val=(k,obj=d)=>String(obj[k]??'');
@@ -76,7 +90,7 @@ function write(el){if(view!=='editor'||!d)return;if(el.dataset.path){apply(el.da
 document.addEventListener('input',e=>{if(!e.target.matches('select,[data-path="d.topic"]')||(e.target.dataset.path==='d.topic'&&d&&!d.sessions.length))write(e.target)});
 document.addEventListener('change',e=>{if(e.target.matches('select,[data-path="d.topic"]'))write(e.target)});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-action]');if(!el||busy)return;const {action:a,value:v}=el.dataset;
- if(a==='start'){d=draft(v);chooseCP(d,d.type==='tlim'?1:0);save();setView('editor');return}
+ if(a==='start'){d=draft(v);if(formats[v].grades.includes(el.dataset.grade))d.grade=el.dataset.grade;chooseCP(d,d.type==='tlim'?1:0);save();setView('editor');return}
  if(a==='home'||a==='library'){setView(a);return}
  if(a==='open'){d=records[v];setView('editor');return}
  if(a==='delete'){if(confirm('Hapus draf ini dari perangkat?')){delete records[v];if(d?.id===v)d=null;save();render()}return}
