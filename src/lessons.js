@@ -13,7 +13,14 @@ const seeds={
 export function useSeed(d,s) {
  const k=seeds[d.topic];if(!k)return;
  const [,goal,media,prompt,a,b,e]=k;Object.assign(s,{goal,know:goal,media,prompt,material:a+' '+b,worksheet:a,worksheetB:b,performance:goal,summative:e,indicator:goal,skill:b,mission:'Pilih satu contoh di rumah yang berkaitan dengan '+d.topic+'. Ceritakan kembali dengan gambar atau catatan singkat.'});
- s.stages[1].act=a;s.stages[3].act=b;s.stages[0].act=prompt;s.stages[4].review=e;
+ s.stages[1].act=a;s.stages[3].act=b;s.stages[0].act=prompt;
+ if(d.topic==='Menemukan ide pokok berita'){
+  s.material='Naskah latihan untuk dibacakan guru (berita rekaan)\nJumat pagi, murid kelas empat memanen kangkung dari kebun sekolah. Mereka mencabut kangkung yang siap panen, lalu menimbangnya bersama. Sebagian hasil panen dibagikan kepada petugas kantin.\nKartu gagasan: (1) Murid kelas empat memanen kangkung. (2) Petugas kantin menerima sayur. (3) Murid menimbang kangkung.\nNaskah asesmen (berita rekaan)\nPerpustakaan sekolah mulai meminjamkan buku saat istirahat. Dua murid bergiliran mencatat judul buku yang dipinjam. Pada hari pertama, sepuluh buku cerita dibawa pulang untuk dibaca bersama keluarga.';
+  s.worksheet='Dengarkan berita pertama. Lingkari nomor kartu yang paling mewakili seluruh berita. Tulis dua hal yang kamu dengar untuk mendukung pilihanmu.';
+  s.worksheetB='Dengarkan berita kedua tanpa kartu bantuan. Ceritakan ide pokoknya dalam satu kalimat. Bandingkan dengan kalimat temanmu. Rincian mana yang mendukung kedua kalimat itu?';
+  s.mission='Dengarkan satu kabar dari anggota keluarga. Ceritakan kembali inti kabarnya dalam satu kalimat.';
+  s.stages[4].review='Kalau rincian tentang timbangan dihapus, apakah ide pokok berita pertama berubah? Mengapa?';
+ }
 }
 export const seedElement=t=>seeds[t]?.[0]||null;
 
